@@ -171,6 +171,9 @@ pub struct Look {
     pub glass: Glass,
     /// 0.3 (clear) – 0.95 (nearly solid).
     pub tint: f32,
+    pub shadow_dark: f32,
+    pub shadow_light: f32,
+    pub shadow_distance: u8,
     /// `#rrggbb`; empty follows the wallpaper.
     pub accent: String,
     pub font: String,
@@ -320,12 +323,26 @@ impl Default for General {
         }
     }
 }
+impl Look {
+    pub const MAX_DISTANCE: u8 = 16;
+
+    pub fn reset_shadows(&mut self) {
+        let defaults = Self::default();
+        self.shadow_dark = defaults.shadow_dark;
+        self.shadow_light = defaults.shadow_light;
+        self.shadow_distance = defaults.shadow_distance;
+    }
+}
+
 impl Default for Look {
     fn default() -> Self {
         Self {
             theme: Theme::Auto,
             glass: Glass::Live,
             tint: 0.62,
+            shadow_dark: 1.0,
+            shadow_light: 0.55,
+            shadow_distance: 6,
             accent: String::new(),
             font: String::new(),
             style: MotionStyle::Springy,
@@ -456,6 +473,10 @@ impl Config {
             }
         }
         self.look.tint = if self.look.tint.is_finite() { self.look.tint.clamp(0.3, 0.95) } else { 0.62 };
+        self.look.shadow_distance = self.look.shadow_distance.min(Look::MAX_DISTANCE);
+        for (value, fallback) in [(&mut self.look.shadow_dark, 1.0), (&mut self.look.shadow_light, 0.55)] {
+            *value = if value.is_finite() { value.clamp(0.0, 1.0) } else { fallback };
+        }
         self.bar.icon_size = if self.bar.icon_size.is_finite() { self.bar.icon_size.clamp(Bar::ICON_SIZE_MIN, Bar::ICON_SIZE_MAX).round() } else { 26.0 };
         if !matches!(self.look.accent.as_str(), "" | "windows") && Color::parse(&self.look.accent).is_none() {
             self.look.accent.clear();
@@ -480,6 +501,14 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn shadow_limits_and_reset_preserve_the_rest_of_the_look() {
+        let mut c = Config::parse("[look]\ntint = 0.4\nshadow_dark = -0.3\nshadow_light = 1.2\nshadow_distance = 25");
+        assert_eq!((c.look.shadow_dark, c.look.shadow_light, c.look.shadow_distance), (0.0, 1.0, 16));
+        c.look.reset_shadows();
+        assert_eq!(c.look, Config::parse("[look]\ntint = 0.4").look);
+    }
+
     #[test]
     fn middle_click_keeps_the_old_default_and_remembers_the_choice() {
         let mut c = Config::parse("[bar]\nmagnify = false");

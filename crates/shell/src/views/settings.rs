@@ -226,6 +226,19 @@ fn rows(l: &mut List, p: Page) {
                 let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);
                 l.ui.slider(r, (cfg.look.tint - 0.3) / 0.65, None, tr("Tint"), Slide::Tint);
             }
+            let shadow = if st.pal.dark { cfg.look.shadow_dark } else { cfg.look.shadow_light };
+            let label = tr("Shadow strength");
+            if let Some(q) = l.row(label, &format!("{:.0}%", shadow * 100.0), 230.0) {
+                let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);
+                l.ui.slider(r, shadow, None, label, Slide::Shadow);
+            }
+            let distance = cfg.look.shadow_distance;
+            let label = tr("Shadow distance");
+            if let Some(q) = l.row(label, &format!("{distance} px"), 230.0) {
+                let r = rect(q.right() - 220.0, q.cy() - 15.0, 220.0, 30.0);
+                l.ui.slider(r, f32::from(distance) / f32::from(Look::MAX_DISTANCE), None, label, Slide::ShadowDistance);
+            }
+            l.button(tr("Appearance"), "", tr("Reset shadows"), Act::Set(Rc::new(|c| c.look.reset_shadows())));
             accent(l);
             l.field(tr("Typeface"), tr("Name of an installed font; empty for the system one"), Field::Font, "Segoe UI");
             l.section(tr("Motion"));
